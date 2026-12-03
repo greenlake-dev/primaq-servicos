@@ -51,7 +51,10 @@ input{caret-color:var(--red)}
 .hero-actions .button{min-height:55px;font-size:14px;font-weight:700;gap:25px;padding:17px 24px;text-transform:uppercase;letter-spacing:.015em}
 .hero-actions .button>.icon{width:18px;height:18px;transition:transform .2s var(--ease)}
 .hero-actions .button:hover>.icon{transform:translateX(4px)}
-.hero-guide{display:inline-flex;align-items:center;gap:15px;font-size:14px;font-weight:600;color:white;padding:14px 0;border-bottom:1px solid #ffffff60;transition:border-color .2s}
+.hero-actions{align-items:flex-start}
+.hero-choice{display:flex;flex-direction:column;align-items:flex-start;gap:11px}
+.hero-choice>small{font-size:13px;line-height:1.4;color:#dfe2e0;padding-left:1px}
+.hero-guide{display:inline-flex;align-items:center;gap:15px;min-height:55px;font-size:14px;font-weight:600;color:white;padding:0;border-bottom:1px solid #ffffff60;transition:border-color .2s}
 .hero-guide:hover{border-color:#fff}
 .hero-guide>.icon{height:17px;width:17px;transition:transform .2s}
 .hero-guide:hover>.icon{transform:translateX(4px)}
@@ -64,7 +67,8 @@ input{caret-color:var(--red)}
 .entry-link:not(:first-child){border-left:1px solid #ffffff29}
 .entry-link:before{content:'';position:absolute;inset:0;z-index:-1;background:#8d1125;transform:scaleY(0);transform-origin:bottom;transition:transform .3s var(--ease)}
 .entry-link:hover:before{transform:scaleY(1)}
-.entry-number{font-size:15px;line-height:1;color:#f1b9c2;font-weight:400}
+.entry-icon{display:flex;color:#f1b9c2}
+.entry-icon .icon{width:19px;height:19px}
 .entry-link h2{font-size:14px;font-weight:700;line-height:1.4;letter-spacing:.015em;text-transform:uppercase}
 .entry-chevron{margin-left:auto;transition:transform .2s var(--ease);display:flex}
 .entry-chevron .icon{height:18px;width:18px}
@@ -115,6 +119,7 @@ input{caret-color:var(--red)}
 .app-feedback{position:fixed;z-index:100;left:50%;bottom:24px;max-width:500px;background:#1e1e1d;color:white;font-size:14px;padding:13px 22px;border-radius:6px;box-shadow:0 8px 28px #0003;transform:translate(-50%,14px);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s var(--ease)}
 .app-feedback.is-visible{opacity:1;transform:translate(-50%,0)}
 .desktop-notice{display:none}
+.app-announcer{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .no-script{padding:48px;max-width:700px}
 .no-script a{color:var(--red);text-decoration:underline}
 
@@ -143,5 +148,7 @@ input{caret-color:var(--red)}
 
 @media(min-width:1700px){.hero-content{padding-inline:80px}.hero h1{font-size:76px}.entry-rail{padding-inline:max(5vw,calc((100vw - 1700px)/2))}}
 @media(max-width:1280px){.site-header{padding-inline:32px}.site-nav{gap:26px}.hero-content{padding-left:7vw}.hero h1{font-size:60px}.entry-rail{padding-inline:3vw}.entry-link{padding-inline:18px;gap:12px}.entry-link h2{font-size:13px}.plan-main{padding:40px 5vw 25px}.plan-heading{margin-bottom:38px}.plan-heading h1{font-size:34px}.plan-workspace{gap:24px}.plan-detail-title h2{font-size:23px}.plan-bottom{margin-top:42px}}
+/* Short desktop screens keep the direct-access rail in view without changing the composition. */
+@media(max-height:800px){.hero{min-height:500px}.hero-content{padding-top:48px;padding-bottom:56px}.hero-actions{margin-top:32px}}
 @media(max-width:1099px){body{min-width:0}#app>.site-header,#app>main,#app>.demo-app,#app>.demo-shell{display:none}.desktop-notice{position:fixed;inset:0;z-index:90;background:#1e1e1d;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:35px}.desktop-notice>.icon{height:52px;width:52px;color:#e05c6e;margin-bottom:28px}.desktop-notice h2{font:600 36px/1.1 'Open Sans',Arial,sans-serif;max-width:420px}.desktop-notice p{font-size:16px;line-height:1.6;max-width:380px;margin-top:20px;color:#d6d9d6}.desktop-notice>span{font-size:12px;color:#aeb6af;margin-top:32px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition-duration:.01ms!important}.hero-image{transform:none}.hero-visual,.hero h1 span{clip-path:none}::view-transition-old(root),::view-transition-new(root){animation:none}}
