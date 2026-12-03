@@ -18,7 +18,8 @@ await cp('assets', 'dist/assets', {
   recursive: true,
   filter: source => !source.endsWith('tailwind.css'),
 });
-await cp('docs', 'dist/docs', { recursive: true }).catch(error => {
+// Review evidence (screenshots and recordings) stays in the repository, not in the published site.
+await cp('docs', 'dist/docs', { recursive: true, filter: source => !/(^|[\\/])docs[\\/]ux[\\/]evidencias/.test(source) }).catch(error => {
   if (error.code !== 'ENOENT') throw error;
 });
 execFileSync(process.execPath, [
