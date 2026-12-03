@@ -2,7 +2,7 @@
 
 Protótipo desktop de gestão de serviços para a PRIMAQ Agrícola. O percurso conecta resultado consolidado, filiais, equipe técnica e ordens de serviço, com filtros compartilhados e uma ficha de OS.
 
-“Explorar operação” inicia uma jornada de quatro etapas, do consolidado à OS-260131. “Abrir painel” e os acessos de Resultados, Filiais, Equipe técnica e Ordens de serviço permitem navegar livremente.
+“Visita guiada” inicia uma jornada de quatro etapas, do consolidado à OS-260131. “Explorar livremente” e os acessos de Resultados, Filiais, Equipe técnica e Ordens de serviço permitem navegar livremente. As regras do guia e dos filtros estão em `docs/ux/refinamento-ux.md`.
 
 Os dados e nomes de técnicos são fictícios, conforme o material fornecido. A referência é novembro de 2026, com a carteira posicionada em 30/11/2026. O código não se conecta ao Solution nem ao Power BI. Essas informações ficam documentadas aqui para manter a interface concentrada na operação.
 
@@ -50,7 +50,7 @@ A direção visual toma a [CASE IH Brasil](https://www.caseih.com/pt-br/brasil) 
 
 A navegação utiliza o hash da URL. Filtros e seleção de OS podem ser preservados no endereço, e caminhos relativos permitem servir o site no subdiretório do GitHub Pages. Não é necessário configurar redirecionamento de rotas no servidor.
 
-Os filtros usam listas suspensas com opção selecionada marcada, navegação por setas e busca por digitação. Escape fecha a lista e devolve o foco ao botão. A seleção é sincronizada com o controle nativo e com o estado do painel. Filial e técnico acompanham a navegação entre as visões; os caminhos de retorno permitem subir no recorte.
+Os filtros usam listas suspensas com opção selecionada marcada, navegação por setas e busca por digitação. Escape fecha a lista e devolve o foco ao botão. A seleção é sincronizada com o controle nativo e com o estado do painel. Filial e técnico acompanham a navegação entre as visões; busca e status pertencem a Ordens e voltam ao padrão fora dela. Os caminhos de retorno permitem subir no recorte.
 
 ## GitHub Pages
 

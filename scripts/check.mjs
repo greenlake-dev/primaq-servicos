@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { TECH, OS, STATUS, calc, normalizeDemoState, renderDemo, filteredOrders, bindDemo } from '../assets/demo.js';
+import { TECH, OS, STATUS, calc, normalizeDemoState, nextDemoState, tourAnnouncement, renderDemo, filteredOrders, bindDemo } from '../assets/demo.js';
 
 const sum = (rows, key) => rows.reduce((total, row) => total + row[key], 0);
 assert.deepEqual(calc(), { rev: 352000, v: 140800, f: 192000, mc: .6, pe: 320000, result: 19200, gap: 32000, cov: 110, cost: 332800 });
@@ -34,7 +34,7 @@ for (const view of ['exec', 'filial', 'team', 'orders']) {
 assert.equal(normalizeDemoState({ unit: 'Matriz', tech: 'Rui Alves' }).tech, 'Todos');
 assert.equal(normalizeDemoState({ view: 'orders', unit: 'Matriz', id: order.id }).id, '');
 assert.equal(normalizeDemoState({ view: '__proto__', status: 'inválido' }).view, 'exec');
-assert.equal(normalizeDemoState({ q: 'x'.repeat(100) }).q.length, 80);
+assert.equal(normalizeDemoState({ view: 'orders', q: 'x'.repeat(100) }).q.length, 80);
 assert.equal(filteredOrders({ q: '  os-260131  ' }).length, 1);
 assert.equal(filteredOrders({ q: 'inexistente' }).length, 0);
 const attack = '<img src=x onerror="alert(1)">';
@@ -44,8 +44,53 @@ assert.ok(!escaped.includes(attack));
 const tourStates = [{}, { view: 'filial', unit: 'Tailândia' }, { view: 'team', unit: 'Tailândia', tech: 'Rui Alves' }, { view: 'orders', unit: 'Tailândia', tech: 'Rui Alves', status: 'Em aberto', id: order.id }];
 tourStates.forEach((state, index) => assert.equal(normalizeDemoState({ ...state, tour: String(index + 1) }).tour, String(index + 1)));
 const lastStep = { ...tourStates[3], tour: '4' };
-for (const patch of [{ id: '' }, { id: 'OS-260132' }, { view: 'exec' }, { q: '260131' }]) assert.equal(normalizeDemoState({ ...lastStep, ...patch }).tour, '');
+for (const patch of [{ id: 'OS-260132' }, { view: 'exec' }, { q: '260131' }]) assert.equal(normalizeDemoState({ ...lastStep, ...patch }).tour, '');
 assert.ok(!renderDemo({ ...lastStep, id: 'OS-260132' }).includes('class="demo-tour"'));
+
+// Guide text must always describe the visible slice: any state carrying a step equals that step's slice.
+for (const view of ['exec', 'filial', 'team', 'orders']) for (const unit of ['Todas', 'Matriz', 'Tailândia']) for (const tech of ['Todos', ...TECH.map(item => item.name)]) for (const status of ['Todos', 'Em aberto', ...STATUS]) for (const tour of ['1', '2', '3', '4', 'fim']) {
+  const state = normalizeDemoState({ view, unit, tech, status, tour, id: view === 'orders' ? order.id : '' });
+  if (!state.tour) continue;
+  const expected = tourStates[state.tour === 'fim' ? 3 : Number(state.tour) - 1];
+  assert.deepEqual([state.view, state.unit, state.tech, state.status], [expected.view || 'exec', expected.unit || 'Todas', expected.tech || 'Todos', expected.status || 'Todos']);
+}
+
+// Search and status only exist in Ordens; they reset elsewhere instead of filtering invisibly.
+assert.deepEqual(['status', 'q'].map(key => normalizeDemoState({ view: 'exec', status: 'Faturada', q: '999' })[key]), ['Todos', '']);
+assert.ok(!renderDemo({ view: 'exec', status: 'Faturada', q: '999' }).includes('demo-reset-button'), 'No hidden filter may show Limpar');
+assert.equal(nextDemoState({ view: 'orders', status: 'Faturada', q: '999' }, { view: 'team', id: '' }).status, 'Todos');
+assert.equal(filteredOrders({ status: 'Faturada' }).length, 8, 'Order lists keep their own scope');
+assert.ok(renderDemo({ view: 'orders', status: 'Faturada' }).includes(`data-demo-patch="${JSON.stringify({ status: 'Todos', id: '' }).replace(/"/g, '&quot;')}"`), 'A pressed status card toggles back to all statuses');
+assert.ok(renderDemo({ view: 'orders', q: 'nada' }).includes('Limpar busca'), 'Empty search offers a direct recovery');
+
+// Equivalent contextual actions keep the visit; diverging ones pause it with a coherent resume.
+const step = index => normalizeDemoState({ ...tourStates[index], tour: String(index + 1) });
+const branchCard = { view: 'filial', unit: 'Tailândia', tech: 'Todos', status: 'Todos', q: '', id: '' };
+assert.equal(nextDemoState(step(0), branchCard).tour, '2', 'Branch card during step 1 advances like the guide button');
+const ruiRow = { view: 'orders', tech: 'Rui Alves', unit: 'Tailândia', status: 'Em aberto', q: '', id: '' };
+assert.deepEqual(['tour', 'id'].map(key => nextDemoState(step(2), ruiRow)[key]), ['4', ''], 'Rui row during step 3 reaches step 4 before the sheet');
+assert.equal(nextDemoState(step(1), { view: 'exec', unit: 'Todas', tech: 'Todos', status: 'Todos', q: '', id: '' }).tour, '1', 'Breadcrumb back stays in the visit');
+const paused = nextDemoState(step(1), { view: 'team', id: '' });
+assert.deepEqual([paused.tour, paused.resume], ['', '2']);
+assert.ok(renderDemo(paused).includes('Retomar etapa 2'));
+assert.ok(!renderDemo(paused).includes('demo-tour-start'), 'Only one guide control at a time');
+assert.equal(nextDemoState(paused, JSON.parse(renderDemo(paused).match(/data-tour-focus data-demo-patch="([^"]+)"/)[1].replace(/&quot;/g, '"'))).tour, '2', 'Resume returns to the paused step');
+const exited = nextDemoState(step(1), { tour: '', resume: '' });
+assert.deepEqual([exited.tour, exited.resume], ['', '']);
+assert.ok(renderDemo(exited).includes('demo-tour-start'));
+assert.ok(renderDemo(step(0)).includes('Etapa 1 de 4'));
+
+// Closing the sheet is not a conclusion; concluding confirms the end and keeps the slice.
+const sheet = step(3);
+const closed = nextDemoState(sheet, { id: '' });
+assert.deepEqual([closed.tour, closed.id], ['4', ''], 'X, Escape and backdrop keep the visit at step 4');
+assert.ok(renderDemo(closed).includes('Abrir OS-260131'));
+assert.ok(renderDemo(sheet).includes('demo-drawer-footer is-tour'), 'Conclusion stays in the fixed sheet footer');
+const done = nextDemoState(sheet, { id: '', tour: 'fim', resume: '' });
+assert.deepEqual([done.tour, done.view, done.unit, done.tech, done.status, done.id], ['fim', 'orders', 'Tailândia', 'Rui Alves', 'Em aberto', '']);
+assert.ok(renderDemo(done).includes('Visita guiada concluída.'));
+assert.match(tourAnnouncement(done), /concluída/);
+assert.equal(nextDemoState(done, { status: 'Todos', id: '' }).tour, '', 'The conclusion notice leaves with the next action');
 
 // Minimal DOM adapters exercise behavior without adding a browser framework.
 const doc = new EventTarget();
@@ -105,7 +150,8 @@ header.focus();
 assert.ok(fire(doc, 'keydown', { key: 'Tab' }).defaultPrevented);
 assert.equal(doc.activeElement, close, 'Tab must recover focus from outside the dialog');
 fire(doc, 'keydown', { key: 'Escape' });
-assert.deepEqual(patches, [{ id: '' }]);
+assert.equal(patches.length, 1);
+assert.deepEqual([patches[0].id, patches[0].tour], ['', '4'], 'Escape closes the sheet without ending the visit');
 closeDrawer();
 assert.deepEqual([layout.inert, header.inert, skip.inert], [false, true, false]);
 assert.equal(doc.body.style.overflow, 'auto');
@@ -143,6 +189,7 @@ Object.defineProperty(app, 'innerHTML', {
     main.id = /<main[^>]*id="([^"]+)"/.exec(html)[1];
     this.main = main;
     this.nodes = new Map([['.demo-main', main]]);
+    if (html.includes('data-tour-focus')) this.nodes.set('[data-tour-focus]', new Element());
   },
 });
 app.querySelector = selector => selector === '#main' ? (app.main?.id === 'main' ? app.main : null) : app.nodes.get(selector) || null;
@@ -150,7 +197,8 @@ doc.querySelector = selector => selector === '#app' ? app : selector === '.skip-
 globalThis.window = new EventTarget();
 globalThis.location = { hash: '#p=demo&view=orders&unit=Tail%C3%A2ndia&tech=Rui+Alves' };
 globalThis.matchMedia = () => ({ matches: true });
-globalThis.scrollTo = () => {};
+let scrolledTo = null;
+globalThis.scrollTo = ({ top }) => { scrolledTo = top; };
 globalThis.scrollY = 0;
 await import('../assets/app.js');
 const savedHash = location.hash;
@@ -167,4 +215,15 @@ for (const hash of ['#p=plan', '#p=home', savedHash]) {
 }
 assert.ok(app.html.includes('value="Rui Alves" selected'));
 assert.equal(document.title, 'PRIMAQ | Ordens de serviço');
-console.log('Verificação concluída: dados, 360 estados, filtros, tour, escaping, CSV, listeners, foco e rotas.');
+assert.match(/<a href="([^"]+)"[^>]*>Painel<\/a>/.exec(app.html)[1], /view=orders.*tech=Rui\+Alves/, 'Header Painel keeps the current slice');
+
+// Starting the visit without changing view still scrolls to the step and focuses its next action.
+location.hash = '#p=demo&view=exec';
+fire(window, 'hashchange');
+globalThis.scrollY = 300;
+location.hash = '#p=demo&view=exec&tour=1';
+fire(window, 'hashchange');
+assert.equal(scrolledTo, 0);
+assert.equal(doc.activeElement, app.querySelector('[data-tour-focus]'));
+globalThis.scrollY = 0;
+console.log('Verificação concluída: dados, 360 estados, filtros, tour, continuidade do guia, escaping, CSV, listeners, foco e rotas.');

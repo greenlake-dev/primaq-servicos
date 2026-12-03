@@ -1,4 +1,4 @@
-import { normalizeDemoState, renderDemo, bindDemo } from './demo.js';
+import { normalizeDemoState, renderDemo, bindDemo, tourAnnouncement } from './demo.js';
 import { enhanceFilters } from './filters.js';
 
 const app = document.querySelector('#app');
@@ -11,6 +11,10 @@ const icons = {
   check: '<path d="m5 12 4 4L19 6"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
   monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/>',
+  exec: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  filial: '<path d="M3 21h18M5 21V5l8-2v18M13 9h6v12M8 7v2m0 3v2m0 3v1m8-6v2m0 3v1"/>',
+  team: '<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-16a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v3"/>',
+  orders: '<rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6m-6 4h6"/>',
 };
 const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || ''}</svg>`;
 const INITIAL = { p: 'home', ...normalizeDemoState({}), step: '1' };
@@ -37,12 +41,18 @@ function demoLink(view = 'exec', extra = {}) {
   return '#'+ new URLSearchParams({ p: 'demo', view, ...extra });
 }
 
+// Recurring navigation returns to the current slice; going back to the consolidated view stays an explicit action.
+function panelLink() {
+  const keep = Object.fromEntries(['view', 'unit', 'tech', 'status', 'q', 'tour', 'resume'].filter(key => state[key] !== INITIAL[key]).map(key => [key, state[key]]));
+  return demoLink(state.view, keep);
+}
+
 function header() {
   return `<header class="site-header flex items-center justify-between">
     <a class="site-brand flex items-center" href="#p=home" aria-label="PRIMAQ. Início"><img src="assets/logo-header.png" width="196" height="23" alt="CASE IH e PRIMAQ Agrícola"></a>
     <nav class="site-nav flex items-center" aria-label="Navegação principal">
       <a href="#p=home" ${state.p === 'home' ? 'aria-current="page"' : ''}>Início</a>
-      <a href="${demoLink()}" ${state.p === 'demo' ? 'aria-current="page"' : ''}>Painel</a>
+      <a href="${panelLink()}" ${state.p === 'demo' ? 'aria-current="page"' : ''}>Painel</a>
       <a href="#p=plan" ${state.p === 'plan' ? 'aria-current="page"' : ''}>Implantação</a>
     </nav>
     <div class="site-tools flex items-center"><button type="button" data-fullscreen class="fullscreen-button" aria-label="${document.fullscreenElement ? 'Sair da tela cheia' : 'Abrir em tela cheia'}" title="Tela cheia">${icon(document.fullscreenElement ? 'shrink' : 'fullscreen')}</button></div>
@@ -57,10 +67,13 @@ function home() {
       <div class="hero-content">
         <h1 id="hero-title"><span>Gestão de</span> <span>serviços.</span></h1>
         <div class="hero-context flex items-center"><span>Matriz</span><i aria-hidden="true"></i><span>Tailândia</span></div>
-        <div class="hero-actions"><a class="button button-red" href="${demoLink('exec', { tour: '1' })}">Explorar operação ${icon('chevron')}</a><a class="hero-guide" href="${demoLink()}">Abrir painel ${icon('chevron')}</a></div>
+        <div class="hero-actions">
+          <div class="hero-choice"><a class="button button-red" href="${demoLink('exec', { tour: '1' })}" aria-describedby="hero-guided-hint">Visita guiada ${icon('chevron')}</a><small id="hero-guided-hint">4 etapas, do consolidado à OS</small></div>
+          <div class="hero-choice"><a class="hero-guide" href="${demoLink()}" aria-describedby="hero-free-hint">Explorar livremente ${icon('chevron')}</a><small id="hero-free-hint">Todas as visões e filtros</small></div>
+        </div>
       </div>
     </section>
-    <nav class="entry-rail" aria-label="Etapas da gestão de serviços">${entries.map(([view, name], index) => `<a class="entry-link" href="${demoLink(view)}"><span class="entry-number" aria-hidden="true">0${index + 1}</span><h2>${name}</h2><span class="entry-chevron">${icon('chevron')}</span></a>`).join('')}</nav>
+    <nav class="entry-rail" aria-label="Acesso direto às visões">${entries.map(([view, name]) => `<a class="entry-link" href="${demoLink(view)}"><span class="entry-icon">${icon(view)}</span><h2>${name}</h2><span class="entry-chevron">${icon('chevron')}</span></a>`).join('')}</nav>
   </main>`;
 }
 
@@ -123,6 +136,13 @@ function render({ moveFocus = false, savedScroll = 0, motion = 'enter' } = {}) {
   scrollTo({ top: savedScroll, behavior: 'instant' });
 }
 
+function announce(message) {
+  const element = document.querySelector('#announcer');
+  if (!element || !message) return;
+  element.textContent = '';
+  setTimeout(() => { element.textContent = message; }, 60);
+}
+
 function feedback(message) {
   const element = document.querySelector('#feedback');
   element.textContent = message;
@@ -164,11 +184,16 @@ window.addEventListener('hashchange', () => {
   state = readState();
   const changedPage = previous.p !== state.p || previous.view !== state.view;
   const changedFilter = ['unit', 'tech', 'status', 'q'].some(key => previous[key] !== state[key]);
-  const startedTour = !previous.tour && state.tour === '1';
+  const startedTour = !/^[1-4]$/.test(previous.tour) && state.tour === '1';
   const closedDrawer = previous.p === 'demo' && state.p === 'demo' && previous.id && !state.id;
-  const savedScroll = changedPage ? 0 : scrollY;
+  // Guide transitions are task transitions: the step, its context and its next action start at the top.
+  const tourMoved = state.p === 'demo' && (previous.tour !== state.tour || previous.resume !== state.resume);
+  const fromGuide = !!focused?.closest?.('[data-tour-region], .demo-tour-start');
+  const savedScroll = changedPage || (tourMoved && state.tour) ? 0 : scrollY;
   const update = () => {
-    render({ moveFocus: changedPage, savedScroll, motion: changedPage || startedTour ? 'enter' : changedFilter ? 'update' : 'none' });
+    render({ moveFocus: changedPage, savedScroll, motion: changedPage || startedTour ? 'enter' : changedFilter || tourMoved ? 'update' : 'none' });
+    if (tourMoved) announce(tourAnnouncement(state));
+    if (tourMoved && !state.id && (state.tour || fromGuide)) app.querySelector('[data-tour-focus]')?.focus({ preventScroll: true });
     if (focusKey) (app.querySelector(`[data-filter-trigger="${focusKey}"]`) || app.querySelector(`[data-demo-filter="${focusKey}"]`))?.focus({ preventScroll: true });
     if (isSearch) {
       const input = app.querySelector('[name="q"]');
