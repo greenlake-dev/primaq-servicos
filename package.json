@@ -1,0 +1,18 @@
+{
+  "name": "primaq-servicos",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Protótipo desktop de inteligência de serviços para PRIMAQ Agrícola.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/check.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

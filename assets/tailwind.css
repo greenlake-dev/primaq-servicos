@@ -1,0 +1,12 @@
+@import "tailwindcss" source(none);
+
+@source "../index.html";
+@source "./*.js";
+
+@theme {
+  --font-sans: "Open Sans", sans-serif;
+  --font-display: "Open Sans", "Open Sans", sans-serif;
+  --color-red: #a71930;
+  --color-ink: #1e1e1d;
+  --color-paper: #f5f5f4;
+}
