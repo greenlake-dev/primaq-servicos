@@ -30,7 +30,7 @@ Receita, resultado gerencial e desvio em relação ao ponto de equilíbrio são 
 
 - Quatro visões: executiva, equilíbrio por filial, equipe técnica e ordens de serviço.
 - Filtros compartilhados com listas suspensas próprias da interface, busca por OS, exportação do recorte em CSV e ficha lateral da ordem.
-- “Explorar operação” inicia uma jornada opcional do consolidado até a OS-260131. “Abrir painel” e os quatro acessos iniciais permitem exploração livre.
+- “Visita guiada” inicia uma jornada opcional do consolidado até a OS-260131, com pausa, retomada e conclusão explícita. “Explorar livremente” e os quatro acessos iniciais permitem exploração livre.
 - Filial e técnico são preservados na navegação entre as visões, com controles de retorno ao contexto anterior.
 - Página de implantação em quatro etapas. As quatro semanas são uma estimativa condicionada à liberação dos acessos e das regras.
 - Desktop exclusivo. Não há adaptação das telas operacionais para celular.
